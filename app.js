@@ -77,6 +77,13 @@ SHELL.show=function(key,opts){
 
 /* ---- home dashboard ---- */
 function pct(a,b){return b?Math.round(a/b*100):0;}
+function decCount(k){
+  const d=SHELL.data;
+  if(k==='fill')return d.fill.filter(p=>p.dec).length;
+  if(k==='read')return d.read.daily.filter(p=>p.dec).length+d.read.acad.filter(p=>p.dec).length;
+  if(k==='speak')return d.speak.sets.filter(s=>s.dec).length;
+  return 0;
+}
 function novCount(k){
   const d=SHELL.data;
   if(k==='fill')return d.fill.filter(p=>p.nov).length;
@@ -104,12 +111,12 @@ function renderHome(){
     const m=META[k];let s={done:0,total:0,wrong:0,label:m.unit};
     try{s=mod(k).stats();}catch(e){console.warn('stats',k,e);}
     doneAll+=s.done;totAll+=s.total;wrongAll+=s.wrong;
-    const p=pct(s.done,s.total),nc=novCount(k),oc=starCount(k);
+    const p=pct(s.done,s.total),dc=decCount(k),nc=novCount(k),oc=starCount(k);
     const left=s.total-s.done;
     return `<div class="mcard" data-key="${k}">
       <div class="top"><div class="ic">${m.ic}</div><div class="tt"><h3>${m.name}</h3><div class="en">${m.en}</div></div></div>
       <div class="desc">${mod(k).broken?'<span style="color:var(--bad);font-weight:700">该模块加载失败（请刷新页面；若仍失败请告诉 Joe）</span>':m.desc(T)}</div>
-      <div class="meta">${nc?`<span class="newc nv">🌸 11 月真题 ${nc} ${k==='speak'?'套':m.unit}</span>`:'<span class="newc none">无 11 月真题</span>'}${oc?`<span class="newc">★ 10 月 ${oc}</span>`:''}<span class="tot">共 ${s.total} ${s.label}</span></div>
+      <div class="meta">${dc?`<span class="newc dc">❄️ 12 月真题 ${dc} ${k==='speak'?'套':m.unit}</span>`:'<span class="newc none">无 12 月真题</span>'}${nc?`<span class="newc nv">🌸 11 月 ${nc}</span>`:''}${oc?`<span class="newc">★ 10 月 ${oc}</span>`:''}</div>
       <div class="bar"><i style="width:${p}%"></i></div>
       <div class="stat"><span>已完成 <b>${s.done}</b> / ${s.total} ${s.label} · ${p}%</span><span>${s.wrong?`<span class="w">错题 ${s.wrong}</span>`:'<span style="color:var(--ok);font-weight:700">错题已清空</span>'}</span></div>
       <div class="btns">
@@ -122,13 +129,13 @@ function renderHome(){
     <span class="kick">TOEFL · 四合一练习台</span>
     <h1>托福备考题库</h1>
     <span class="by">made by Joe</span>
-    <p>填词、阅读、连词成句、口语复述放在一个网站里，进度分别保存在本浏览器。带 <b style="color:#ffb3c6">🌸</b> 的是 <b style="color:#ffb3c6">11 月真题</b>（本月最新，优先练）；<b style="color:#ffe27a">★</b> = 10 月真题，<b style="color:#c8cdf2">☾</b> = 只在 9 月出现过的阅读题。</p>
+    <p>填词、阅读、连词成句、口语复述放在一个网站里，进度分别保存在本浏览器。带 <b style="color:#bfe3ff">❄️</b> 的是 <b style="color:#bfe3ff">12 月真题</b>（本月最新，优先练）；<b style="color:#ffb3c6">🌸</b> = 11 月真题，<b style="color:#ffe27a">★</b> = 10 月真题，<b style="color:#c8cdf2">☾</b> = 只在 9 月出现过的阅读题。</p>
     <div class="total">
       <div class="t"><b>${T.fill}</b><span>填词 · 篇</span></div>
       <div class="t"><b>${T.read}</b><span>阅读 · 篇（生活 ${T.daily} + 学术 ${T.acad}）</span></div>
       <div class="t"><b>${T.bas}</b><span>连词成句 · 题</span></div>
       <div class="t"><b>${T.speak}</b><span>口语 · 套（${T.sent} 句）</span></div>
-      <div class="t nv"><b>🌸 ${novCount('fill')+novCount('read')+novCount('speak')}</b><span>11 月真题（填词 ${novCount('fill')} · 阅读 ${novCount('read')} · 口语 ${novCount('speak')}）</span></div>
+      <div class="t dc"><b>❄️ ${decCount('fill')+decCount('read')+decCount('speak')}</b><span>12 月真题（填词 ${decCount('fill')} · 阅读 ${decCount('read')} · 口语 ${decCount('speak')}）</span></div>
       <div class="t"><b>${pct(doneAll,totAll)}%</b><span>总完成度 · 错题 ${wrongAll}</span></div>
     </div>
   </section>
@@ -340,15 +347,15 @@ function setFilter(f){gridFilter=f;renderHome();}
 function renderHome(){
   setTab('home');stopTimer();const st=mem.settings;
   let done=0,dp=0;for(let i=1;i<=DATA.length;i++){const s=passageScore(i);done+=s.done;if(status(i)==='done')dp++;}
-  const counts={all:DATA.length,none:0,partial:0,done:0,nov:DATA.filter(p=>p.nov).length,star:DATA.filter(p=>p.star).length};
+  const counts={all:DATA.length,none:0,partial:0,done:0,dec:DATA.filter(p=>p.dec).length,nov:DATA.filter(p=>p.nov).length,star:DATA.filter(p=>p.star).length};
   for(let i=1;i<=DATA.length;i++)counts[status(i)]++;
   let cells='';
   for(let i=1;i<=DATA.length;i++){
-    const st=status(i);if(gridFilter==='nov'?!byId(i).nov:gridFilter==='star'?!byId(i).star:(gridFilter!=='all'&&st!==gridFilter))continue;
+    const st=status(i);if(gridFilter==='dec'?!byId(i).dec:gridFilter==='nov'?!byId(i).nov:gridFilter==='star'?!byId(i).star:(gridFilter!=='all'&&st!==gridFilter))continue;
     let cls='cnav'+(st==='done'?' done':st==='partial'?' partial':'');
     const s=passageScore(i),sub=st==='done'?'✓ 完成':st==='partial'?s.done+'/'+s.total:byId(i).blanks.length+' 空';
-    const P_=byId(i),ttl=[P_.nov?'11 月真题':'',P_.star?'10 月真题':''].filter(Boolean).join(' · ');
-    cells+=`<div class="${cls}${P_.star?' star':''}${P_.nov?' nov':''}" onclick="M_fill.openPassage(${i})" title="${ttl}">${P_.nov?'<i class="mk l">🌸</i>':''}${P_.star?'<i class="mk r">★</i>':''}<div class="n">${i}</div><div class="s">${sub}</div></div>`;
+    const P_=byId(i),ttl=[P_.dec?'12 月真题':'',P_.nov?'11 月真题':'',P_.star?'10 月真题':''].filter(Boolean).join(' · ');
+    cells+=`<div class="${cls}${P_.star?' star':''}${P_.nov?' nov':''}${P_.dec?' dec':''}" onclick="M_fill.openPassage(${i})" title="${ttl}">${P_.dec||P_.nov?`<i class="mk l">${P_.dec?'❄️':''}${P_.nov?'🌸':''}</i>`:''}${P_.star?'<i class="mk r">★</i>':''}<div class="n">${i}</div><div class="s">${sub}</div></div>`;
   }
   if(!cells)cells=`<div style="grid-column:1/-1;color:var(--sub);padding:24px;text-align:center">该分类下暂无篇目</div>`;
   const chip=(f,label)=>`<button class="chip ${gridFilter===f?'active':''}" onclick="M_fill.setFilter('${f}')">${label} ${counts[f]}</button>`;
@@ -372,7 +379,7 @@ function renderHome(){
      </div>
    </div>
    <div class="section-title" id="gridTop">Part 1 · 段落首字母填词</div>
-   <div class="filters">${chip('all','全部')}${chip('none','未开始')}${chip('partial','进行中')}${chip('done','已完成')}${chip('nov','🌸 11 月真题')}${chip('star','★ 10 月真题')}</div>
+   <div class="filters">${chip('all','全部')}${chip('none','未开始')}${chip('partial','进行中')}${chip('done','已完成')}${chip('dec','❄️ 12 月真题')}${chip('nov','🌸 11 月真题')}${chip('star','★ 10 月真题')}</div>
    <div class="grid">${cells}</div>
    <div class="databox">
      <div class="db-t">⏱ 练习设置</div>
@@ -420,7 +427,7 @@ function renderPassage(){
   const s=passageScore(curId);
   app.innerHTML=`<div class="card">
     <div class="pbar">
-      <span class="idx">第 ${curId} / ${DATA.length} 篇${d.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${d.star?' <span class="st" title="10 月真题" style="color:#f0a500">★</span>':''}</span>
+      <span class="idx">第 ${curId} / ${DATA.length} 篇${d.dec?' <span class="st dc" title="12 月真题">❄️</span>':''}${d.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${d.star?' <span class="st" title="10 月真题" style="color:#f0a500">★</span>':''}</span>
       <button class="navbtn" onclick="M_fill.go('home')">← 目录</button>
       <span class="timer" id="timer"></span>
       <span class="sp"></span>
@@ -735,10 +742,11 @@ function confetti(){const cs=['#ffe27a','#3b5bdb','#1c9c6b','#e0464f','#b8860b',
     const sz=6+Math.random()*7;d.style.width=sz+'px';d.style.height=sz*(.5+Math.random())+'px';d.style.animationDelay=(Math.random()*.35)+'s';d.style.animationDuration=(2+Math.random()*1.4)+'s';ROOT__.appendChild(d);setTimeout(()=>d.remove(),3600);}}
 function go(v){view=v;setTab(v);if(v==='home')renderHome();else renderWrong();window.scrollTo(0,0);}
 ROOT__.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.view));
-function srcLabel(p){const a=[];if(p.nov)a.push('11 月 #'+p.nov);if(p.star&&p.src&&p.src.oct)a.push('10 月 #'+p.src.oct);return a;}
-function markHtml(p){return (p.nov?'<span class="st nv" title="11 月真题">🌸</span>':'')+(p.star?'<span class="st" title="10 月真题">★</span>':'')+(!p.nov&&!p.star?'<span class="st mo" title="只在 9 月题库出现">☾</span>':'');}
-function markTxt(p){return (p.nov?' 🌸':'')+(p.star?' ★':'')+(!p.nov&&!p.star?' ☾':'');}
-function kindName(k){return({email:'邮件',notice:'通知',poster:'海报',article:'文章',webpage:'网页',chat:'消息',review:'评价',schedule:'日程',form:'表格',syllabus:'教学大纲',course:'课程介绍',flyer:'传单',ad:'广告',announcement:'公告',receipt:'收据'})[k]||k;}
+function srcLabel(p){const a=[];if(p.dec)a.push('12 月 #'+p.dec);if(p.nov)a.push('11 月 #'+p.nov);if(p.star&&p.src&&p.src.oct)a.push('10 月 #'+p.src.oct);return a;}
+function sepOnly(p){return !p.dec&&!p.nov&&!p.star;}
+function markHtml(p){return (p.dec?'<span class="st dc" title="12 月真题">❄️</span>':'')+(p.nov?'<span class="st nv" title="11 月真题">🌸</span>':'')+(p.star?'<span class="st" title="10 月真题">★</span>':'')+(sepOnly(p)?'<span class="st mo" title="只在 9 月题库出现">☾</span>':'');}
+function markTxt(p){return (p.dec?' ❄️':'')+(p.nov?' 🌸':'')+(p.star?' ★':'')+(sepOnly(p)?' ☾':'');}
+function kindName(k){return({email:'邮件',notice:'通知',poster:'海报',article:'文章',webpage:'网页',chat:'消息',review:'评价',schedule:'日程',form:'表格',syllabus:'教学大纲',course:'课程介绍',flyer:'传单',ad:'广告',announcement:'公告',receipt:'收据',other:'其他'})[k]||k;}
 
 /* ---------- home ---------- */
 function renderHome(){
@@ -747,7 +755,7 @@ function renderHome(){
   app.innerHTML=`<div class="hero"><div class="orb o1"></div><div class="orb o2"></div>
     <span class="tagp">TOEFL READING · DAILY LIFE + ACADEMIC</span>
     <h1>托福阅读题库</h1><div class="by">made by Joe</div>
-    <div class="sub">左边文章、右边题目，带倒计时的仿真界面。生活阅读和学术阅读分开练，做错的题自动进错题库。带 🌸 的是 11 月真题（最新），带 ★ 的是 10 月真题，带 ☾ 的是只在 9 月出现过的题。</div>
+    <div class="sub">左边文章、右边题目，带倒计时的仿真界面。生活阅读和学术阅读分开练，做错的题自动进错题库。❄️ = 12 月真题（最新），🌸 = 11 月，★ = 10 月，☾ = 只在 9 月出现过。</div>
     <div class="hstats">
       <div class="s"><b>${DATA.daily.length}</b><span>生活阅读</span></div>
       <div class="s"><b>${DATA.acad.length}</b><span>学术阅读</span></div>
@@ -781,10 +789,10 @@ function renderHome(){
 }
 function sectionHtml(part,title,list){
   const f=filter[part];
-  const counts={all:list.length,none:0,partial:0,done:0,nov:list.filter(p=>p.nov).length,star:list.filter(p=>p.star).length,sep:list.filter(p=>!p.star&&!p.nov).length};
+  const counts={all:list.length,none:0,partial:0,done:0,dec:list.filter(p=>p.dec).length,nov:list.filter(p=>p.nov).length,star:list.filter(p=>p.star).length,sep:list.filter(sepOnly).length};
   list.forEach(p=>counts[status(p)]++);
-  const shown=list.filter(p=>f==='all'||(f==='nov'?p.nov:f==='star'?p.star:f==='sep'?(!p.star&&!p.nov):status(p)===f));
-  const chips=[['all','全部'],['none','未开始'],['done','已完成'],['nov','🌸 11 月真题'],['star','★ 10 月真题'],['sep','☾ 9 月题']].map(([k,l])=>`<button class="chip ${f===k?'active':''}" onclick="M_read.setFilter('${part}','${k}')">${l} ${counts[k]}</button>`).join('');
+  const shown=list.filter(p=>f==='all'||(f==='dec'?p.dec:f==='nov'?p.nov:f==='star'?p.star:f==='sep'?sepOnly(p):status(p)===f));
+  const chips=[['all','全部'],['none','未开始'],['done','已完成'],['dec','❄️ 12 月真题'],['nov','🌸 11 月真题'],['star','★ 10 月真题'],['sep','☾ 9 月题']].map(([k,l])=>`<button class="chip ${f===k?'active':''}" onclick="M_read.setFilter('${part}','${k}')">${l} ${counts[k]}</button>`).join('');
   const cards=shown.map(p=>{
     const st=status(p),r=mem.progress[p.id]||{};
     const score=st==='done'?`<span class="score">${r.score}/${p.questions.length}</span>`:(st==='partial'?`<span class="score">进行中</span>`:'');
@@ -1095,7 +1103,7 @@ function renderWrong(){
   let html=`<div class="section-title">错题库<span class="cnt">${act.length} 题待复习 · ${mas.length} 题已掌握</span><span class="sp">${act.length?`<button class="mini" onclick="M_read.redoAllWrong()">▶ 重做所有错题篇目</button>`:''}${mas.length?`<button class="mini" onclick="M_read.clearMastered()">清空已掌握</button>`:''}</span></div>`;
   if(!act.length)html+=`<div class="empty">还没有错题。做错的题会自动出现在这里；同一题再答对两次就算掌握。</div>`;
   order.forEach(pid=>{const p=BYID[pid];if(!p)return;
-    html+=`<div class="wcard"><div class="wh"><b>${p.part==='daily'?'D':'A'}${pid.slice(1)}${p.nov?' 🌸':''}${p.star?' ★':''} · ${esc(p.title)}</b><span class="k">${p.part==='daily'?'生活阅读':'学术阅读'}</span><span class="k">错 ${groups[pid].length} 题</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="M_read.openReview('${pid}',${Math.min(...groups[pid].map(w=>w.qi))})">💡 看解析</button><button class="mini" onclick="M_read.openPassage('${pid}',{redo:true})">重做本篇</button><button class="mini" onclick="M_read.masterPassage('${pid}')">标为已掌握</button></span></div>`;
+    html+=`<div class="wcard"><div class="wh"><b>${p.part==='daily'?'D':'A'}${pid.slice(1)}${markTxt(p)} · ${esc(p.title)}</b><span class="k">${p.part==='daily'?'生活阅读':'学术阅读'}</span><span class="k">错 ${groups[pid].length} 题</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="M_read.openReview('${pid}',${Math.min(...groups[pid].map(w=>w.qi))})">💡 看解析</button><button class="mini" onclick="M_read.openPassage('${pid}',{redo:true})">重做本篇</button><button class="mini" onclick="M_read.masterPassage('${pid}')">标为已掌握</button></span></div>`;
     groups[pid].sort((a,b)=>a.qi-b.qi).forEach(w=>{const q=p.questions[w.qi];
       const ansTxt=q.type==='select'?'（原文中的一句）'+esc(q.ans).slice(0,90)+'…':q.type==='insert'?`位置 ${q.ans}`:`${q.ans}. ${esc(q.opts['ABCD'.indexOf(q.ans)]||'')}`;
       const lastTxt=w.last===undefined?'':(q.type==='mc'?`${esc(w.last)}${q.opts['ABCD'.indexOf(w.last)]?'. '+esc(q.opts['ABCD'.indexOf(w.last)]):''}`:esc(String(w.last)).slice(0,60));
@@ -1655,7 +1663,7 @@ function buildNav(){
     const list=document.createElement('div');list.className='chap-list';
     sets.forEach(s=>{
       const b=document.createElement('button');b.className='topic';b.dataset.num=s.num;
-      b.innerHTML=`<span class="n">${s.num}</span><span class="tt">${escapeHtml(s.title)}${s.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${s.star?' <span class="st" title="10 月真题">★</span>':''}</span><span class="dot" data-dot="${s.num}"></span>`;
+      b.innerHTML=`<span class="n">${s.num}</span><span class="tt">${escapeHtml(s.title)}${s.dec?' <span class="st dc" title="12 月真题">❄️</span>':''}${s.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${s.star?' <span class="st" title="10 月真题">★</span>':''}</span><span class="dot" data-dot="${s.num}"></span>`;
       b.onclick=()=>{selectSet(s.num);if(window.innerWidth<=860)toggleSide(false);};
       list.appendChild(b);
     });
@@ -1684,7 +1692,7 @@ function selectSet(num,startIdx){
   const act=ROOT__.querySelector('.topic.active');
   if(act){const ch=act.closest('.chap');if(ch)ch.classList.add('open');try{act.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}}
   $('rvBanner').style.display='none';
-  openLive(`${escapeHtml(s.title)}${s.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${s.star?' <span class="st" title="10 月真题">★</span>':''} <small>第 ${num} 套 · ${s.sentences.length} 句</small>`);
+  openLive(`${escapeHtml(s.title)}${s.dec?' <span class="st dc" title="12 月真题">❄️</span>':''}${s.nov?' <span class="st nv" title="11 月真题">🌸</span>':''}${s.star?' <span class="st" title="10 月真题">★</span>':''} <small>第 ${num} 套 · ${s.sentences.length} 句</small>`);
   loadSentence(true);
 }
 function continuePractice(){

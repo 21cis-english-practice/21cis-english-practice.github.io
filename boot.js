@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const VER = '18e5625b9f';
+  const VER = '7ac669ae2b';
   const LANG_KEY = 'toefl_site_lang';
 
   const ls = {
