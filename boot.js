@@ -1,13 +1,14 @@
 /* 托福备考题库 · site loader
- * 1. 年级口令 → 解密 data/bank.enc.json（AES-GCM，PBKDF2 派生密钥），载入完整题库 + app.js
- * 2. 示例模式 → 载入 data/demo.json + app-demo.js（独立的存储空间，不会和完整题库的记录混在一起）
+ * 1. 下载题库 data/bank.json，下载时显示加载页
+ * 2. 语言：默认英文，右上角可切换中文；选择记在本浏览器
+ *      英文：app.en.js + data/ui.en.json（页头和模板的英文版）；题库里有 xxx_en 字段时用英文
+ *      中文：app.js（原版）
  * VER 由 tools/build.mjs 自动更新，用来让浏览器在每次发布后拿到新文件。
  */
 (function () {
   'use strict';
-  const VER = '21082aef01';
-  const PASS_KEY = 'toefl_site_pass';
-  const MODE_KEY = 'toefl_site_mode';
+  const VER = '18e5625b9f';
+  const LANG_KEY = 'toefl_site_lang';
 
   const ls = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -17,85 +18,90 @@
   const $ = id => document.getElementById(id);
   const gate = $('siteGate');
   const err = (code) => Object.assign(new Error(code), { code });
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const norm = p => String(p || '').normalize('NFKC').trim();
 
-  async function gunzipText(buf) {
-    if (typeof DecompressionStream === 'undefined') throw err('old');
-    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return await new Response(stream).text();
+  // 以前有口令时留下的设置，用不到了，顺手清掉
+  ['toefl_site_pass', 'toefl_site_mode'].forEach(k => ls.del(k));
+
+  /* ---------- 语言 ---------- */
+  const LANG = ls.get(LANG_KEY) === 'zh' ? 'zh' : 'en';
+  const EN = LANG === 'en';
+  const TXT = {
+    en: {
+      title: 'TOEFL Practice · made by Joe',
+      loading: 'Loading the question bank…', retry: 'Try again',
+      net: 'Network problem: the question bank did not download. Check your connection and try again.',
+      other: 'Something went wrong. Please refresh the page.',
+      scriptFail: 'Could not load the page files. Check your connection and try again.',
+      safariT: 'Safari users', safari: 'If you do not open this site for 7 days, Safari deletes its saved data, including your practice records. Back up regularly with <b>💾 Backup / Restore</b> at the top right. On a computer, Chrome or Edge is recommended.', gotIt: 'Got it',
+      speakSh: (n, s) => `${n} sets · ${s} sentences`, prog: s => `0 / ${s} sentences`,
+      switchTo: '中文', switchTitle: '切换到中文'
+    },
+    zh: {
+      title: '托福备考题库 · made by Joe',
+      loading: '正在加载题库…', retry: '重试',
+      net: '网络有问题，题库没下载下来。请检查网络后重试。',
+      other: '出错了，请刷新页面再试。',
+      scriptFail: '页面文件加载失败，请检查网络后重试。',
+      safariT: 'Safari 用户注意', safari: '超过 7 天没打开本站，Safari 会自动清掉做题记录。请定期点右上角 <b>💾 备份 / 恢复</b> 导出备份；电脑上推荐用 Chrome 或 Edge。', gotIt: '知道了',
+      speakSh: (n, s) => `${n} 套 · ${s} 句`, prog: s => `0 / ${s} 句`,
+      switchTo: 'EN', switchTitle: 'Switch to English'
+    }
+  }[LANG];
+  document.documentElement.lang = EN ? 'en' : 'zh-CN';
+  document.title = TXT.title;
+
+  function setupLangButton() {
+    const b = $('shLang');
+    if (!b) return;
+    b.textContent = TXT.switchTo;
+    b.title = TXT.switchTitle;
+    b.onclick = () => window.SITE.toggleLang();
   }
 
-  async function loadFull(pass) {
-    if (!(window.crypto && crypto.subtle)) throw err('old');
+  /* 英文模式：题库里带 _en 的字段替换中文字段（目前题库没有，以后加了英文解析会自动用上） */
+  function useEnglishFields(o) {
+    if (Array.isArray(o)) { o.forEach(useEnglishFields); return o; }
+    if (!o || typeof o !== 'object') return o;
+    for (const k of Object.keys(o)) {
+      if (k.endsWith('_en')) { o[k.slice(0, -3)] = o[k]; delete o[k]; }
+      else useEnglishFields(o[k]);
+    }
+    return o;
+  }
+
+  async function getJSON(url) {
     let r;
-    try { r = await fetch('data/bank.enc.json?v=' + VER); } catch (e) { throw err('net'); }
+    try { r = await fetch(url + '?v=' + VER); } catch (e) { throw err('net'); }
     if (!r.ok) throw err('net');
-    const e = await r.json();
-    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', hash: 'SHA-256', salt: b64(e.salt), iterations: e.iter },
-      km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    let pt;
-    try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.ct)); }
-    catch (_) { throw err('bad'); }
-    return JSON.parse(e.z === 'gzip' ? await gunzipText(pt) : new TextDecoder().decode(pt));
+    try { return await r.json(); } catch (e) { throw err('net'); }
   }
 
-  async function loadDemo() {
-    let r;
-    try { r = await fetch('data/demo.json?v=' + VER); } catch (e) { throw err('net'); }
-    if (!r.ok) throw err('net');
-    return r.json();
+  async function applyStaticEnglish() {
+    const st = await getJSON('data/ui.en.json');
+    if (st.shHead) $('shHead').innerHTML = st.shHead;
+    for (const id of Object.keys(st)) {
+      const t = id.startsWith('tpl-') && $(id);
+      if (t) t.innerHTML = st[id];
+    }
   }
 
-  /* 口语模块侧栏顶部原来写死了“107 套 · 747 句”，这里按实际题库改 */
-  function patchTemplates(data, mode) {
+  /* 口语模块侧栏顶部原来写死了套数和句数，这里按实际题库改 */
+  function patchTemplates(data) {
     const t = $('tpl-speak');
-    const sh = t && t.content.querySelector('.sh');
-    if (!sh) return;
+    if (!t) return;
     const n = data.speak.sets.length;
     const s = data.speak.sets.reduce((a, x) => a + x.sentences.length, 0);
-    sh.textContent = mode === 'demo'
-      ? `${n} 套 · ${s} 句 · 示例题`
-      : sh.textContent.replace(/^\s*\d+\s*套\s*·\s*\d+\s*句/, `${n} 套 · ${s} 句`);
-    // 口语首页的“套题 / 句子”统计和进度条初始文字
+    const sh = t.content.querySelector('.sh');
+    if (sh) sh.textContent = sh.textContent.replace(/^\s*\d+\s*(套|sets)\s*·\s*\d+\s*(句|sentences)/, TXT.speakSh(n, s));
     t.content.querySelectorAll('.hstats .b').forEach(b => {
       const lab = b.querySelector('span'), num = b.querySelector('b');
       if (!lab || !num || num.id) return;
-      if (lab.textContent.trim() === '套题') num.textContent = n;
-      if (lab.textContent.trim() === '句子') num.textContent = s;
+      const l = lab.textContent.trim();
+      if (l === '套题' || l === 'Sets') num.textContent = n;
+      if (l === '句子' || l === 'Sentences') num.textContent = s;
     });
     const pt = t.content.querySelector('#progTxt');
-    if (pt) pt.textContent = `0 / ${s} 句`;
-  }
-
-  function addDemoPill() {
-    const p = document.createElement('div');
-    p.className = 'demo-pill';
-    p.innerHTML = '示例模式 · Demo <button type="button">输入口令</button>';
-    p.querySelector('button').onclick = () => window.SITE.lock();
-    document.body.appendChild(p);
-  }
-
-  let started = false;
-  function start(data, mode) {
-    if (started) return;          // 防止“解锁”和“示例版”同时触发，页面被加载两次
-    started = true;
-    window.SHELL = { data };
-    window.SITE.mode = mode;
-    patchTemplates(data, mode);
-    if (mode === 'demo') document.title = '托福备考题库 · 示例版 Demo · made by Joe';
-    const s = document.createElement('script');
-    s.src = (mode === 'demo' ? 'app-demo.js' : 'app.js') + '?v=' + VER;
-    s.onload = () => {
-      gate.remove();
-      document.body.classList.remove('gated');
-      if (mode === 'demo') addDemoPill();
-      safariNote();
-    };
-    s.onerror = () => showForm('页面文件加载失败，请检查网络后刷新。');
-    document.body.appendChild(s);
+    if (pt) pt.textContent = TXT.prog(s);
   }
 
   /* Safari（Mac 和 iPhone）会在“7 天没打开这个网站”后自动清掉网站数据，做题记录也会没。
@@ -110,93 +116,58 @@
     setTimeout(() => {
       const n = document.createElement('div');
       n.className = 'site-note';
-      n.innerHTML = '<b>Safari 用户注意</b>超过 7 天没打开本站，Safari 会自动清掉做题记录。请定期点右上角 <b>💾 备份 / 恢复</b> 导出备份；电脑上推荐用 Chrome 或 Edge。<button type="button">知道了</button>';
+      n.innerHTML = `<b>${TXT.safariT}</b>${TXT.safari}<button type="button">${TXT.gotIt}</button>`;
       n.querySelector('button').onclick = () => n.remove();
       document.body.appendChild(n);
     }, 1200);
   }
 
-  function busy(msg) { gate.classList.add('busy'); $('gateLoadMsg').textContent = msg || '正在加载…'; }
-  function showForm(msg, ok) {
-    gate.classList.remove('busy');
-    const m = $('gateMsg');
-    m.textContent = msg || '';
-    m.classList.toggle('ok', !!ok);
-    $('gateGo').disabled = false;
-    $('gateGo').textContent = '进入';
-    setTimeout(() => { try { $('gatePass').focus(); } catch (e) { } }, 50);
-  }
-  function explain(e) {
-    if (e.code === 'bad') return '口令不对，再试一次。';
-    if (e.code === 'net') return '网络有问题，题库没下载下来，请稍后刷新。';
-    if (e.code === 'old') return '浏览器版本太旧，请更新系统，或换用最新的 Chrome / Edge / Safari。';
-    console.error(e);
-    return '出错了，请刷新页面再试。';
+  function showError(msg) {
+    gate.classList.add('err');
+    $('gateMsg').textContent = msg;
   }
 
-  let working = false;            // 正在解锁 / 打开示例版时，忽略其他按钮
-  async function unlock(pass, remember) {
-    const data = await loadFull(pass);
-    if (started) return;
-    if (remember) ls.set(PASS_KEY, norm(pass));
-    ls.del(MODE_KEY);
-    start(data, 'full');
-  }
-
-  async function enterDemo() {
-    if (working || started) return;
-    working = true;
-    busy('正在打开示例版…');
+  let staticDone = false;
+  async function start() {
+    gate.classList.remove('err');
+    $('gateMsg').textContent = TXT.loading;
     try {
-      const data = await loadDemo();
-      ls.set(MODE_KEY, 'demo');
-      start(data, 'demo');
-    } catch (e) { showForm(explain(e)); }
-    finally { working = false; }
+      const [data] = await Promise.all([getJSON('data/bank.json'), EN && !staticDone ? applyStaticEnglish() : null]);
+      staticDone = true;
+      if (EN) useEnglishFields(data);
+      setupLangButton();
+      window.SHELL = { data };
+      patchTemplates(data);
+      const s = document.createElement('script');
+      s.src = (EN ? 'app.en.js' : 'app.js') + '?v=' + VER;
+      s.onload = () => {
+        gate.remove();
+        document.body.classList.remove('gated');
+        safariNote();
+      };
+      s.onerror = () => { s.remove(); showError(TXT.scriptFail); };
+      document.body.appendChild(s);
+    } catch (e) {
+      if (e.code !== 'net') console.error(e);
+      showError(e.code === 'net' ? TXT.net : TXT.other);
+    }
   }
 
   window.SITE = {
-    mode: null,
-    /* 退出：忘掉口令和模式，回到口令页（做题记录不会删除） */
-    lock() { ls.del(PASS_KEY); ls.del(MODE_KEY); location.href = location.pathname; }
+    lang: LANG,
+    /* 切换中英文：记住选择后刷新页面 */
+    toggleLang() { ls.set(LANG_KEY, EN ? 'zh' : 'en'); location.reload(); }
   };
 
-  $('gateForm').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    if (working || started) return;
-    const pass = $('gatePass').value;
-    if (!norm(pass)) { showForm('请输入口令。'); return; }
-    working = true;
-    $('gateGo').disabled = true; $('gateDemo').disabled = true;
-    $('gateGo').textContent = '解锁中…';
-    $('gateMsg').textContent = '';
-    try { await unlock(pass, true); }
-    catch (e) { showForm(explain(e)); if (e.code === 'bad') $('gatePass').select(); }
-    finally { working = false; $('gateDemo').disabled = false; }
-  });
-  $('gateDemo').addEventListener('click', enterDemo);
+  $('gateRetry').textContent = TXT.retry;
+  $('gateRetry').onclick = start;
+  setupLangButton();
 
-  /* ---- 自动进入 ---- */
   document.body.classList.add('gated');
   try {
-    const pre = ls.get(MODE_KEY) === 'demo' ? 'demo:' : '';
-    const st = JSON.parse(ls.get(pre + 'toefl_shell_v1') || 'null');
+    const st = JSON.parse(ls.get('toefl_shell_v1') || 'null');
     const dark = st && st.theme ? st.theme === 'dark' : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.body.classList.add('dark');
   } catch (e) { }
-  const q = new URLSearchParams(location.search);
-  if (q.has('demo')) ls.set(MODE_KEY, 'demo');
-  const savedMode = ls.get(MODE_KEY);
-  const savedPass = ls.get(PASS_KEY);
-  if (savedMode === 'demo') {
-    enterDemo();
-  } else if (savedPass) {
-    busy('正在解锁题库…');
-    unlock(savedPass, false).catch(e => {
-      if (e.code === 'bad') { ls.del(PASS_KEY); showForm('口令已经更换，请输入新口令。'); }
-      else showForm(explain(e));
-    });
-  } else {
-    showForm('');
-  }
+  start();
 })();

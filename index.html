@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -83,6 +83,7 @@ body[data-tab=speak] #shAudioBtn{display:none}
 .hero .total span{font-size:11.5px;color:#c8cdf2}
 .hero .total .t.nv{border-color:rgba(255,179,198,.45);background:rgba(255,179,198,.14)}
 .hero .total .t.nv b{color:#ffd0dc}
+@media(max-width:560px){.hero .total{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hero .total .t{min-width:0;padding:9px 12px}}
 .sec{font-size:15px;font-weight:800;margin:26px 4px 12px;display:flex;align-items:center;gap:8px}
 .sec::before{content:'';width:4px;height:16px;border-radius:3px;background:linear-gradient(var(--brand),var(--brand-2))}
 .sec .cnt{font-size:12px;color:var(--sub);font-weight:600}
@@ -143,52 +144,39 @@ body.dark .mcard .newc{color:#e9c05f;border-color:#5a4d22}
   .sec{flex-wrap:wrap}.sec .cnt{flex-basis:100%;padding-left:12px}
   .mcard .newc{font-size:10.5px;padding:2px 7px}
 }
+/* 页头放不下时：先把按钮文字收成图标，再去掉 made by Joe，最后把模块标签放到第二行（中英文都适用） */
+@media(max-width:1240px){.sh-btn .lbl{display:none}}
+@media(max-width:1080px){.sh-sig{display:none}}
+/* 英文标签更长：按钮只留图标（鼠标悬停有说明），窄屏再去掉标签前的小图标 */
+html[lang="en"] .sh-btn .lbl{display:none}
+@media(max-width:1180px){html[lang="en"] .sh-tab .cnt{display:none}}
+@media(max-width:480px){html[lang="en"] .sh-tab:not([data-key=home]) .ic{display:none}html[lang="en"] .sh-tab{padding:6px 6px}}
+@media(max-width:1000px){.sh-in{flex-wrap:wrap}.sh-tabs{order:10;flex-basis:100%;margin:0}.sh-tab{flex:1;justify-content:center}}
 @media(max-width:760px){:root{--shell-h:88px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* ===== site gate (passcode / demo) ===== */
+/* ===== loading screen (shown while the question bank downloads) ===== */
 body.gated{overflow:hidden}
 .gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;
-  background:radial-gradient(1200px 600px at 15% -10%,rgba(92,124,250,.28),transparent 60%),radial-gradient(900px 500px at 110% 110%,rgba(240,165,0,.18),transparent 60%),var(--bg);overflow-y:auto}
-.gate-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);padding:30px 28px 24px;text-align:center}
+  background:radial-gradient(1200px 600px at 15% -10%,rgba(92,124,250,.28),transparent 60%),radial-gradient(900px 500px at 110% 110%,rgba(240,165,0,.18),transparent 60%),var(--bg)}
+.gate-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);padding:30px 28px 26px;text-align:center}
 .gate-mark{width:54px;height:54px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(59,91,219,.35)}
-.gate h1{font-size:24px;letter-spacing:.5px;margin:0}
-.gate-en{margin:2px 0 0;color:var(--sub);font-size:13px;font-weight:600}
-.gate-desc{margin:14px 0 20px;font-size:14px;color:var(--ink);line-height:1.7}
-.gate-desc span{display:block;color:var(--sub);font-size:12.5px}
-.gate form{text-align:left}
-.gate label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
-.gate label span{color:var(--sub);font-weight:500;margin-left:4px}
-.gate-row{display:flex;gap:8px}
-.gate input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
-.gate input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
-.gate-go{font:inherit;font-weight:700;font-size:15px;padding:0 20px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));cursor:pointer;white-space:nowrap;transition:transform .1s,opacity .15s}
-.gate-go:active{transform:scale(.97)}
-.gate-go:disabled{opacity:.6;cursor:wait}
-.gate-msg{min-height:20px;margin-top:8px;font-size:13px;color:var(--bad);font-weight:600}
-.gate-msg.ok{color:var(--sub);font-weight:500}
-.gate-or{display:flex;align-items:center;gap:10px;margin:10px 0 14px;color:var(--faint);font-size:12px}
-.gate-or::before,.gate-or::after{content:'';flex:1;height:1px;background:var(--line)}
-.gate-demo{width:100%;font:inherit;font-weight:700;font-size:15px;padding:12px;border-radius:12px;border:1.5px solid var(--brand);background:var(--brand-soft);color:var(--brand);cursor:pointer;transition:transform .1s}
-.gate-demo:active{transform:scale(.98)}
-.gate-demo:disabled{opacity:.55;cursor:wait}
-.gate-note{margin:12px 0 0;font-size:12px;color:var(--sub);line-height:1.65}
-.gate-foot{margin-top:18px;font-size:11.5px;color:var(--faint)}
-.gate.busy form,.gate.busy .gate-or,.gate.busy .gate-demo,.gate.busy .gate-note{display:none}
-.gate-load{display:none;margin:6px 0 4px;color:var(--sub);font-size:14px}
-.gate.busy .gate-load{display:block}
+.gate h1{font-size:23px;letter-spacing:.3px;margin:0}
+.gate-en{margin:2px 0 18px;color:var(--sub);font-size:13px;font-weight:600}
 .gate-spin{width:26px;height:26px;margin:0 auto 10px;border-radius:50%;border:3px solid var(--brand-soft);border-top-color:var(--brand);animation:gspin .8s linear infinite}
 @keyframes gspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.gate-spin{animation-duration:2.4s}}
-@media(max-width:420px){.gate-card{padding:24px 18px 20px;border-radius:18px}.gate-go{padding:0 16px}}
-/* demo pill + footer button */
-.demo-pill{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12.5px;font-weight:700;color:var(--sub)}
-.demo-pill button{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:999px;padding:5px 11px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));cursor:pointer}
-@media(max-width:760px){.demo-pill{display:none}}
+.gate-msg{font-size:14px;color:var(--sub)}
+.gate.err .gate-spin{display:none}
+.gate.err .gate-msg{color:var(--bad);font-weight:600}
+.gate-retry{display:none;margin:14px auto 0;font:inherit;font-weight:700;font-size:14px;padding:9px 20px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));cursor:pointer}
+.gate.err .gate-retry{display:block}
+/* Safari reminder */
 .site-note{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;width:min(560px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--star);border-radius:14px;box-shadow:var(--shadow-lg);padding:12px 14px;font-size:13.5px;line-height:1.65}
 .site-note b:first-child{display:block;margin-bottom:2px}
 .site-note button{display:block;margin:8px 0 0 auto;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:10px;padding:6px 14px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2));cursor:pointer}
-.site-btn{margin-top:10px;font:inherit;font-size:12px;font-weight:600;color:var(--sub);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
-.site-btn:hover{color:var(--brand);border-color:var(--brand)}
+html[lang="en"] [data-l="zh"],html:not([lang="en"]) [data-l="en"]{display:none!important}
+.lang-pill{flex:none;white-space:nowrap;height:34px;min-width:52px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;letter-spacing:.3px;cursor:pointer;transition:border-color .15s,color .15s,transform .15s}
+.lang-pill:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-1px)}
 </style>
 </head>
 <body>
@@ -206,6 +194,7 @@ body.gated{overflow:hidden}
     <span class="sh-sp"></span>
     <button class="sh-btn" id="shAudioBtn" onclick="SHELL.audioCheck()" title="测试扬声器 / 麦克风 / 语音识别"><span>🔊</span><span class="lbl">声音自检</span></button>
     <button class="sh-btn" onclick="SHELL.openBackup()" title="一次备份或恢复四个模块的全部记录"><span>💾</span><span class="lbl">备份 / 恢复</span></button>
+    <button class="lang-pill" id="shLang" type="button"></button>
     <button class="sh-btn icon" id="shDark" onclick="SHELL.toggleDark()" title="切换深色 / 浅色">☾</button>
   </div>
 </div>
@@ -1502,27 +1491,16 @@ header .sig,#darkBtn{display:none!important}
 
 </template>
 
-<div class="gate busy" id="siteGate">
+<div class="gate" id="siteGate">
   <div class="gate-card">
     <div class="gate-mark">✍</div>
-    <h1>托福备考题库</h1>
-    <p class="gate-en">TOEFL Practice Toolkit · made by Joe</p>
-    <p class="gate-desc">填词 · 阅读 · 连词成句 · 口语跟读复述<span>Fill in the words · Reading · Build a sentence · Listen &amp; repeat</span></p>
-    <div class="gate-load"><div class="gate-spin"></div><span id="gateLoadMsg">正在加载…</span></div>
-    <form id="gateForm" autocomplete="on">
-      <label for="gatePass">年级口令<span>Class passcode</span></label>
-      <div class="gate-row">
-        <input id="gatePass" name="password" type="password" autocomplete="current-password" placeholder="输入口令" required>
-        <button class="gate-go" id="gateGo" type="submit">进入</button>
-      </div>
-      <div class="gate-msg" id="gateMsg"></div>
-    </form>
-    <div class="gate-or">或 · or</div>
-    <button class="gate-demo" id="gateDemo" type="button">体验示例版 · Try the demo</button>
-    <p class="gate-note">示例版用的是原创示例题，所有功能都能体验。<br>The demo uses original sample questions. Every feature works.</p>
-    <div class="gate-foot">进度保存在本设备浏览器 · Progress stays in this browser</div>
+    <h1><span data-l="en">TOEFL Practice</span><span data-l="zh">托福备考题库</span></h1>
+    <p class="gate-en">made by Joe</p>
+    <div class="gate-spin"></div>
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="gate-retry" id="gateRetry" type="button"></button>
   </div>
 </div>
-<script src="boot.js?v=21082aef01"></script>
+<script src="boot.js?v=18e5625b9f"></script>
 </body>
 </html>

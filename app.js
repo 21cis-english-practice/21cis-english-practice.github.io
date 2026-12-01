@@ -142,7 +142,7 @@ function renderHome(){
     <b>快捷键：</b>每个模块各自的快捷键（Enter 检查 / 下一题、口语模块的空格）只在该模块页面内生效，不会互相干扰。
     <div class="row"><button class="mbtn" style="flex:none" onclick="SHELL.openBackup()">💾 立即备份全部记录</button><button class="mbtn" style="flex:none" onclick="SHELL.audioCheck()">🔊 声音自检</button></div>
   </div>
-  <div class="foot">进度与错题保存在本设备浏览器<br>made by Joe<br><button class="site-btn" onclick="SITE.lock()">${SITE.mode==='demo'?'输入年级口令':'退出 / 切换到示例版'}</button></div>`;
+  <div class="foot">进度与错题保存在本设备浏览器<br>made by Joe</div>`;
 }
 SHELL.resume=function(k,random){
   SHELL.show(k,{top:true});
@@ -1581,7 +1581,7 @@ function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r
   mem.settings=mem.settings||{};mem.done=mem.done||{};mem.bank=mem.bank||{};mem.vfail=mem.vfail||{};cleanMem();}
 /* 恢复的备份可能来自旧版本或被人改过：只保留题库里还存在的句子；原句和标题从题库重新取；
    计数转成数字；错词标注（diff）只接受本程序自己生成的那几种标签，否则丢掉（错题库会显示原句） */
-const DIFF_TAG=/^<(?:\/span|em|\/em|span class="w (?:ok|om|sb|in|in rep)"(?: title="(?:重复|多读|漏读|读错|词尾读错)")?)>$/;
+const DIFF_TAG=/^<(?:\/span|em|\/em|span class="w (?:ok|om|sb|in|in rep)"(?: title="(?:重复|多读|漏读|读错|词尾读错|Repeated|Extra|Missed|Wrong|Wrong ending)")?)>$/;
 function safeDiff(h){if(typeof h!=='string'||h.length>20000)return false;
   for(const p of h.split(/(<[^<>]*>)/)){if(!p)continue;if(p[0]==='<'&&p[p.length-1]==='>'){if(!DIFF_TAG.test(p))return false;}else if(/[<>]/.test(p))return false;}return true;}
 function cleanMem(){
